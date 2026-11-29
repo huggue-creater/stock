@@ -8,90 +8,111 @@
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: 트레이딩 보조지표 앱
-   IDEA 어두운 증권 앱 화면 위에 버블 사이클 템플릿과 실제 주가를 겹친 계기판
-   PICTURE 상세 차트: 굵은 초록 템플릿, 빨간 실제 주봉, 정점/현재/바닥 세 점
-   COLOUR 거의 검정 바탕, 템플릿 초록, 주가 빨강, 현재 주황, 바닥 형광초록
-   TYPE DotGothic16(숫자) + IBM Plex Sans KR
-   LAYOUT 위: 종목 카드 2개, 아래: 큰 차트 | 단계·수치·조절 패널. 폰은 세로로 */
-:root{color-scheme:dark;--bg:#06070b;--panel:#0f121a;--line:#252a36;--ink:#eef1f6;--mut:#8d94a6;--g:#3aa53a;--r:#ff3d3d;--o:#ffa41c;--b:#27e34f;--c:#43c8ea;--p:#a97dff;--y:#f0c419}
+   IDEA 어두운 증권 앱 위에 버블 사이클 템플릿과 실제 주가를 겹친 계기판, 한 문장으로 지금 위치를 말해 줌
+   PICTURE 상세 차트: 초록 템플릿, 빨간 실제 주봉, 현재 단계 구간 음영, 고점/현재/바닥 세 점
+   COLOUR 거의 검정 바탕, 템플릿 초록, 주가 빨강, 현재 주황, 바닥 형광초록, 내 가격 보라/하늘
+   TYPE DotGothic16(큰 현재가만) + IBM Plex Sans KR(나머지 전부)
+   LAYOUT 위: 종목 카드 2개, 아래: 범례+큰 차트 | 요약 문장, 단계 칩, 단계별 예상표, 내 가격. 폰은 세로로 */
+:root{color-scheme:dark;--bg:#06070b;--panel:#0f121a;--panel2:#151924;--line:#262b38;--ink:#eef1f6;--mut:#949bad;--dim:#5f6678;--g:#3aa53a;--r:#ff4747;--o:#ffa41c;--b:#27e34f;--c:#43c8ea;--p:#b38cff;--y:#f0c419}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-img{max-width:100%}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding-block:28px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.num{font-family:"DotGothic16","IBM Plex Sans KR",monospace;font-variant-numeric:tabular-nums}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.px{font-family:"DotGothic16","IBM Plex Sans KR",monospace}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 24px;margin-bottom:18px}
 h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0;color:var(--b);font-weight:700}
 header p{margin:0;color:var(--mut);font-size:14px}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
-.card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 8px;cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .15s}
-.card:hover{border-color:#3a4152}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px 16px 6px;cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .15s}
+.card:hover{border-color:#3d4456}
 .card[aria-pressed=true]{border-color:var(--o)}
 .card .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.card b{font-size:22px;color:var(--b);font-weight:700}
-.badge{background:#3a2a08;color:var(--o);border-radius:99px;padding:1px 10px;font-size:14px;font-weight:500}
-.card .sub{color:var(--mut);font-size:13px;margin-left:auto}
-.mini{position:relative;height:170px}
+.card b{font-size:22px;color:var(--ink);font-weight:700}
+.card .sub{color:var(--mut);font-size:14px;margin-left:auto}
+.card .sub strong{color:var(--y);font-weight:700}
+.badge{background:#3a2a08;color:var(--o);border-radius:99px;padding:1px 10px;font-size:14px;font-weight:700}
+.mini{position:relative;height:160px}
 .fig{position:relative}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .drag{cursor:ns-resize;touch-action:none}
 .detail{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
 .box{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}
-.chart{min-height:560px}
-.name{display:flex;align-items:center;gap:10px}
-.name b{font-size:28px;color:var(--b)}
-.meta{color:var(--mut);font-size:13px;margin-top:2px}
-.flow{margin:10px 0 4px;color:#b9bfcc;font-size:14px;line-height:1.7}
-.flow span.done{color:#5d6475}
-.flow span.now{color:var(--o);font-weight:700}
-.price{font-size:clamp(44px,6vw,64px);line-height:1;margin:10px 0 14px;letter-spacing:.02em}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.stat{border:1px solid var(--line);border-radius:12px;padding:9px 12px}
-.stat small{display:block;color:var(--mut);font-size:13px}
-.stat .v{font-size:24px;white-space:nowrap}
-.stat .v.dn{color:var(--y)}
-select,input{font:16px "IBM Plex Sans KR",sans-serif;background:#0a0c12;color:var(--ink);border:1.5px solid #3a4152;border-radius:10px;padding:6px 8px}
-.dday{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bar{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:6px 0 2px}
-.bar i{height:26px;border-radius:5px;border:1.5px solid #2e3443}
-.barcap{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
-.barcap span:last-child{color:var(--b)}
-.ctl{display:grid;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.ctl label{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;margin-bottom:4px}
-.ctl label b{color:var(--ink);font-weight:500}
-input[type=range]{width:100%;accent-color:var(--o);padding:0;border:0;background:none}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.row input{width:11em}
-button.sm{font:14px "IBM Plex Sans KR",sans-serif;background:#1a1f2b;color:var(--ink);border:1.5px solid #3a4152;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:36px}
+.chartbox{display:flex;flex-direction:column;gap:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{display:inline-block;width:22px;height:0;border-top:4px solid}
+.legend i.dot{width:11px;height:11px;border:2px solid #000;border-radius:50%}
+.chart{flex:1;min-height:520px}
+.name{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.name b{font-size:28px;line-height:1.1}
+.meta{color:var(--mut);font-size:13px}
+.lead{font-size:17px;line-height:1.6;margin:12px 0 4px}
+.lead strong{color:var(--o)}
+.lead em{font-style:normal;color:var(--y);font-weight:700}
+.lead small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.price{font-size:clamp(40px,5vw,56px);line-height:1;margin:14px 0 4px;letter-spacing:.02em}
+.price-sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sec h3{font-size:14px;font-weight:500;color:var(--mut);margin:0 0 8px}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.steps .s{padding:3px 10px;border-radius:99px;border:1.5px solid #333a4a;font-size:14px;color:var(--ink);white-space:nowrap}
+.steps .s.done{border-color:transparent;color:var(--dim);text-decoration:line-through;text-decoration-color:#3d4456}
+.steps .s.now{background:var(--o);border-color:var(--o);color:#1d1200;font-weight:700}
+.steps .s.goal{border-color:var(--b);color:var(--b)}
+.steps .arr{color:var(--dim);font-size:13px}
+.steps .s.past{border-style:dashed;color:var(--dim)}
+.tt{display:grid;grid-template-columns:auto auto auto auto;gap:0;font-size:14px}
+.tt>div{padding:8px 6px;border-bottom:1px solid var(--line)}
+.tt .h{color:var(--mut);font-size:13px;padding-top:0}
+.tt .r{text-align:right}
+.tt .row{display:contents;cursor:pointer}
+.tt .row:hover>div{background:var(--panel2)}
+.tt .row.on>div{background:#13261a}
+.tt .row.on>div:first-child{box-shadow:inset 3px 0 var(--b)}
+.tt .row.gone>div{color:var(--dim)}
+.tt .stg{font-weight:700}
+.my{display:grid;gap:12px}
+.my label{display:block;font-size:14px;margin-bottom:4px}
+.my label small{color:var(--mut)}
+.inrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inrow input{width:10em}
+input{font:16px "IBM Plex Sans KR",sans-serif;background:#0a0c12;color:var(--ink);border:1.5px solid #3a4152;border-radius:10px;padding:7px 10px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+.out{font-size:14px;margin-top:4px;min-height:1.5em}
+button.sm{font:14px "IBM Plex Sans KR",sans-serif;background:#1a1f2b;color:var(--ink);border:1.5px solid #3a4152;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:38px}
 button.sm:hover{border-color:var(--o)}
-.pl{font-size:15px}
-.info{color:var(--mut);font-size:13px;margin-top:10px}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--mut);font-size:14px}
+details label{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;margin:10px 0 4px}
+input[type=range]{width:100%;accent-color:var(--o);padding:0;border:0;background:none}
+.info{color:var(--mut);font-size:13px;margin-top:8px}
 footer{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;color:var(--mut);font-size:14px}
 footer h2{color:var(--ink);font-size:16px;margin:0 0 6px}
 footer ol{margin:0;padding-left:1.2em}
-svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round;font-family:"IBM Plex Sans KR",sans-serif}
 .bt{margin-top:14px}
 .bthead{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:14px}
 .bt h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
 .bt p{margin:0;color:var(--mut);font-size:14px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.kpis .stat .v{font-size:22px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.stat small{display:block;color:var(--mut);font-size:13px}
+.stat .v{font-size:22px;font-weight:700}
 .scroll{overflow-x:auto}
 .btgrid{display:grid;grid-template-columns:7.5em 8.5em minmax(120px,1fr) 4.2em minmax(120px,1fr) 5.4em;gap:6px 10px;align-items:center;min-width:640px;font-size:14px}
 .btgrid .h{color:var(--mut);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .btgrid .kr{font-weight:700;color:var(--b)}
 .btgrid .r{text-align:right;white-space:nowrap}
-.trk{position:relative;height:14px;background:#151924;border-radius:3px}
+.trk{position:relative;height:14px;background:var(--panel2);border-radius:3px}
 .trk i{position:absolute;top:0;bottom:0}
 .trk .z{width:1.5px;background:#59607a}
 .trk .b{border-radius:2px}
 .trk .ok{background:var(--b)}
 .trk .no{background:var(--o)}
-@media(max-width:860px){.bthead{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:860px){.detail,footer{grid-template-columns:minmax(0,1fr)}.chart{min-height:460px}}
-@media(max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.mini{height:140px}.chart{min-height:420px}h1{font-size:30px}}
-@media(prefers-reduced-motion:no-preference){.pulse{animation:pl 1.6s ease-in-out infinite}@keyframes pl{50%{opacity:.35}}}
+@media(max-width:860px){.detail,footer,.bthead{grid-template-columns:minmax(0,1fr)}.chart{min-height:440px}}
+@media(max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.mini{height:130px}.chart{min-height:400px}h1{font-size:30px}.tt{font-size:13px}}
 </style>
 </head>
 <body>
@@ -99,39 +120,58 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin
 <div class="wrap">
   <header>
     <h1>하이먼 차트</h1>
-    <p>민스키 버블 단계 템플릿 맞춤 · 주봉 · <span id="asof"></span> 종가 기준</p>
+    <p>버블 단계 템플릿(로드리그, 민스키 이론 기반) · 주봉 · <span id="asof"></span> 종가 기준</p>
   </header>
   <div class="cards" id="cards"></div>
   <div class="detail">
-    <div class="box fig chart" id="chart"></div>
+    <div class="box chartbox">
+      <div class="legend">
+        <span><i style="border-color:var(--g)"></i>버블 템플릿</span>
+        <span><i style="border-color:var(--r);border-top-width:2px"></i>실제 주가(주봉)</span>
+        <span><i style="border-color:#8890a8;border-top-style:dashed;border-top-width:2px"></i>장기 추세</span>
+        <span><i class="dot" style="background:var(--r)"></i>고점</span>
+        <span><i class="dot" style="background:var(--o)"></i>지금</span>
+        <span><i class="dot" style="background:var(--b)"></i>예상 바닥</span>
+      </div>
+      <div class="fig chart" id="chart"></div>
+    </div>
     <div class="box">
       <div class="name"><b id="dName"></b><span class="badge" id="dBadge"></span></div>
       <div class="meta" id="dMeta"></div>
-      <div class="flow" id="dFlow"></div>
-      <div class="price num" id="dPrice"></div>
-      <div class="stats">
-        <div class="stat"><small>좌절까지</small><span class="v dn num" id="sBottom"></span></div>
-        <div class="stat"><small>예상 바닥</small><span class="v num" id="sBottomP"></span></div>
-        <div class="stat"><small>정점 대비</small><span class="v num" id="sPeak"></span></div>
-        <div class="stat"><small class="dday">목표 <select id="tgt" aria-label="목표 단계"><option>투매</option><option selected>좌절</option><option>정상화</option></select></small><span class="v num" id="sDday"></span></div>
+      <p class="lead" id="dLead"></p>
+      <div class="price px n" id="dPrice"></div>
+      <div class="price-sub" id="dPriceSub"></div>
+
+      <div class="sec">
+        <h3>지금 어느 단계인가</h3>
+        <div class="steps" id="steps"></div>
       </div>
-      <div class="barcap"><span>이륙</span><span>좌절</span></div>
-      <div class="bar" id="bar"></div>
-      <div class="ctl">
+
+      <div class="sec">
+        <h3>단계별 예상 <small>· 줄을 누르면 차트에 표시</small></h3>
+        <div class="tt" id="tt"></div>
+        <p class="info" id="ttNote"></p>
+      </div>
+
+      <div class="sec my">
         <div>
-          <label for="win">분석 기간 <b class="num" id="winV"></b></label>
-          <div class="row"><input type="range" id="win" min="18" max="60" step="1" style="flex:1"><button class="sm" id="auto">자동 맞춤</button></div>
+          <label for="entry">내 매수가 <small>· 차트에 보라 선</small></label>
+          <div class="inrow"><input type="number" id="entry" inputmode="numeric" placeholder="예: 200000"><button class="sm" id="clr">지우기</button></div>
+          <div class="out n" id="plV"></div>
         </div>
         <div>
-          <label for="entry">진입가 <b id="plV" class="pl num"></b></label>
-          <div class="row"><input type="number" id="entry" inputmode="numeric" placeholder="예: 200000"><button class="sm" id="clr">지우기</button></div>
-        </div>
-        <div>
-          <label for="goal">목표가 · 초록 점을 끌어서도 설정 <b id="goalV" class="num" style="color:var(--b)"></b></label>
-          <div class="row"><input type="number" id="goal" inputmode="numeric" placeholder="예: 120000"><button class="sm" id="goalBot">예상 바닥으로</button><button class="sm" id="goalClr">지우기</button></div>
+          <label for="goal">내 목표가 <small>· 초록 점을 위아래로 끌어도 됨</small></label>
+          <div class="inrow"><input type="number" id="goal" inputmode="numeric" placeholder="예: 120000"><button class="sm" id="goalBot">예상 바닥가로</button><button class="sm" id="goalClr">지우기</button></div>
+          <div class="out n" id="goalV"></div>
         </div>
       </div>
-      <div class="info" id="dInfo"></div>
+
+      <details id="adv">
+        <summary>고급: 분석 기간 조정</summary>
+        <label for="win">템플릿에 맞춘 기간 <b class="n" id="winV"></b></label>
+        <div class="inrow"><input type="range" id="win" min="18" max="60" step="1" style="flex:1;width:auto"><button class="sm" id="auto">자동</button></div>
+        <p class="info" id="dInfo"></p>
+      </details>
     </div>
   </div>
   <section class="box bt" id="bt" hidden>
@@ -149,14 +189,14 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin
     <div>
       <h2>계산 방법</h2>
       <ol>
-        <li>정점 주를 템플릿 정점(t=0.62)에 고정하고, 분석 기간 18~60개월 중 정점까지의 주가가 템플릿과 가장 잘 맞는 길이를 고릅니다.</li>
-        <li>가격은 시작가를 0, 정점(고가)을 1로 두는 선형 매핑입니다. 바닥(좌절)은 장기 추세선 근처인 0.12입니다.</li>
-        <li>현재 단계는 현재가 높이로 찾은 위치(주황 점)입니다. 시간 경과로 본 위치와 크게 다르면 날짜에 ±를 붙입니다.</li>
+        <li>고점 주를 템플릿 정점에 고정하고, 18~60개월 중 고점까지의 주가가 템플릿과 가장 잘 맞는 기간을 고릅니다.</li>
+        <li>가격은 기간 시작가를 바닥(0), 고점을 꼭대기(1)로 두고 비례로 맞춥니다. 예상 바닥은 장기 추세선 근처(0.12)입니다.</li>
+        <li>현재 단계는 현재가와 같은 높이의 템플릿 위치(주황 점)로 정합니다. 시간 경과로 본 위치와 크게 다르면 날짜에 ±를 붙입니다.</li>
       </ol>
     </div>
     <div>
       <h2>읽을 때 주의</h2>
-      과거 버블 검증에서 바닥 가격은 대체로 근처였지만 바닥 시점은 맞지 않았습니다. D-day는 참고만 하세요. 투자 판단의 근거가 아닌 참고용입니다. 데이터는 Yahoo Finance 주봉 종가입니다.
+      과거 버블 검증에서 바닥 가격은 대체로 근처였지만 바닥 시점은 맞지 않았습니다. 날짜는 참고만 하세요. 투자 판단의 근거가 아닌 참고용입니다. 데이터는 Yahoo Finance 주봉 종가입니다.
     </div>
   </footer>
 </div>
@@ -169,63 +209,71 @@ const man = v => { const m = v / 1e4; return (m >= 100 ? Math.round(m) : m.toFix
 const won = v => Math.round(v).toLocaleString('ko-KR');
 const pct = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
 const ym = d => String(d.getFullYear()).slice(2) + '.' + String(d.getMonth() + 1).padStart(2, '0');
+const ymk = d => `${String(d.getFullYear()).slice(2)}년 ${d.getMonth() + 1}월`;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('hyman:' + k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('hyman:' + k, JSON.stringify(v)); } catch (e) {} } };
-let D, sel = 'ss', state = store.get('state') || {};
+let D, BT = null, sel = 'ss', hl = '좌절', state = store.get('state') || {};
 const st = id => (state[id] = state[id] || {});
+const save = () => store.set('state', state);
 const an = s => H.analyze(s, { L: st(s.id).L || 0 });
-const CELL = ['#0000', '#e8b928', '#ecd52a', '#dde82c', '#c3ee2e', '#a9ef30', '#8cf032', '#6ff034', '#52ef37', '#35ea3c', '#23e346'];
+const ROWS = [['투매', '투매'], ['좌절', '바닥(좌절)'], ['정상화', '회복(정상화)']];
+const PEAK_I = H.STAGES.findIndex(x => x.name === '새 논리');
 
 function draw(box, a, mini) {
   const W = box.clientWidth, Hh = box.clientHeight; if (!W) return;
-  const ml = mini ? 6 : 14, mr = mini ? 6 : 18, mt = mini ? 26 : 56, mb = mini ? 30 : 74;
-  const { P0, peakP, fit, stock } = a, c = stock.close, entry = st(stock.id).entry;
+  const ml = mini ? 6 : 12, mr = mini ? 6 : 16, mt = mini ? 24 : 44, mb = mini ? 28 : 56;
+  const { P0, peakP, fit, stock } = a, c = stock.close, o = st(stock.id);
   const ts = []; for (let i = fit.is; i < a.n; i++) ts.push([(i - fit.start) / fit.span, c[i]]);
-  let lo = Math.min(a.bottomP, ...ts.map(p => p[1]), P0) * 0.9, hi = peakP * 1.04;
-  if (entry && !mini) { lo = Math.min(lo, entry * 0.95); hi = Math.max(hi, entry * 1.03); }
-  const goal = st(stock.id).goal;
-  if (goal && !mini) { lo = Math.min(lo, goal * 0.95); hi = Math.max(hi, goal * 1.03); }
+  let lo = Math.min(a.bottomP, ...ts.map(p => p[1]), P0) * 0.9, hi = peakP * 1.05;
+  if (!mini) for (const v of [o.entry, o.goal]) if (v) { lo = Math.min(lo, v * 0.95); hi = Math.max(hi, v * 1.03); }
   if (!mini && box._drag) [lo, hi] = box._scale;
   const X = t => ml + t * (W - ml - mr), Y = p => mt + (1 - (p - lo) / (hi - lo)) * (Hh - mt - mb);
   const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
   const tpl = []; for (let k = 0; k <= 300; k++) { const t = k / 300; tpl.push([t, a.toPrice(H.tplY(t))]); }
   const cur = [a.tPrice, a.toPrice(H.tplY(a.tPrice))], bot = [H.T_BOTTOM, a.bottomP], pk = [H.T_PEAK, peakP];
-  const fs = mini ? 14 : 18, tg = $('tgt').value, T = a.target(tg);
-  const txt = (x, y, s, col, anc = 'middle', size = fs, w = 400) => `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="${anc}" class="num" font-family="DotGothic16,IBM Plex Sans KR,monospace">${s}</text>`;
+  const txt = (x, y, s, col, anc = 'middle', size = 15, w = 500) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="${anc}">${s}</text>`;
   const dot = (p, col, r) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${r}" fill="${col}" stroke="#000" stroke-width="2"/>`;
   let g = '';
-  if (!mini) H.STAGES.forEach((s, i) => { if (i < 6) return; const x = X(s.t0); g += `<line x1="${x}" x2="${x}" y1="${mt - 20}" y2="${Hh - mb + 8}" stroke="#1b1f2a" stroke-width="1"/>`; });
-  g += `<path d="${path([[0, P0], [1, a.toPrice(H.TREND_SLOPE)]])}" stroke="#8890a8" stroke-width="2" stroke-dasharray="6 6" fill="none"/>`;
-  g += `<path d="${path(tpl)}" stroke="var(--g)" stroke-width="${mini ? 7 : 13}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
-  g += `<path d="${path(ts)}" stroke="var(--r)" stroke-width="${mini ? 1.8 : 2.6}" fill="none" stroke-linejoin="round"/>`;
-  if (entry && !mini) { const y = Y(entry); g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--p)" stroke-width="2" stroke-dasharray="3 5"/>` + txt(ml + 4, y - 8, '진입 ' + man(entry), 'var(--p)', 'start', 15); }
-  g += dot(pk, 'var(--r)', mini ? 6 : 10) + txt(X(pk[0]), Y(pk[1]) - (mini ? 10 : 18), man(peakP), 'var(--r)');
-  if (goal && !mini) { const y = Y(goal); g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--b)" stroke-width="2" stroke-dasharray="10 6"/>` + txt(ml + 4, y - 8, `목표 ${man(goal)} (${pct(goal / a.last - 1)})`, 'var(--b)', 'start', 15); }
-  const gp = goal && !mini ? [H.T_BOTTOM, goal] : bot;
-  g += dot(gp, 'var(--b)', mini ? 6 : 10);
-  if (!mini) g += `<circle class="drag" cx="${X(gp[0])}" cy="${Y(gp[1])}" r="24" fill="#0000"><title>끌어서 목표가 설정</title></circle>`;
-  const bd = ym(a.target('좌절').date) + (a.uncertain ? '±' : '');
-  if (mini) g += txt(W - mr, Hh - 8, `${man(a.bottomP)}(${bd})`, 'var(--ink)', 'end', 14);
-  else {
-    const bx = Math.min(X(bot[0]), W - mr - 120);
-    g += txt(bx, Y(bot[1]) + 34, `${man(a.bottomP)}(${bd})`, 'var(--ink)', 'middle', 20) + txt(bx, Y(bot[1]) + 60, '좌절까지 ' + pct(a.toBottom), '#e9d8a0', 'middle', 18);
-    if (tg !== '좌절') { const tp = [T.t, T.price]; g += `<circle cx="${X(tp[0])}" cy="${Y(tp[1])}" r="7" fill="none" stroke="var(--c)" stroke-width="2.5"/>` + txt(Math.min(X(tp[0]), W - mr - 60), Y(tp[1]) - 14, tg + ' ' + man(T.price), 'var(--c)', 'middle', 15); }
+  if (!mini) {
+    // 현재 단계 구간 음영 + 이름, 바닥 구간 음영
+    const sNow = H.STAGES[a.stage], sBot = H.STAGES.find(x => x.name === '좌절');
+    const band = (s, col, op) => `<rect x="${X(s.t0)}" y="${mt - 26}" width="${Math.max(2, X(Math.min(1, s.t1)) - X(s.t0))}" height="${Hh - mt - mb + 26}" fill="${col}" opacity="${op}"/>`;
+    g += band(sBot, 'var(--b)', 0.07) + band(sNow, 'var(--o)', 0.13);
+    const nx = X((sNow.t0 + Math.min(1, sNow.t1)) / 2), narrow = W < 560;
+    g += narrow ? txt(Math.min(nx + 30, W - mr), mt - 10, '지금: ' + sNow.name, 'var(--o)', 'end', 14, 700) : txt(nx, mt - 10, '지금: ' + sNow.name, 'var(--o)', 'middle', 14, 700);
+    if (sBot !== sNow && !narrow) g += txt(X((sBot.t0 + sBot.t1) / 2) + 4, mt - 10, '바닥 구간', 'var(--b)', 'start', 14, 700);
   }
-  g += `<g class="pulse">${dot(cur, 'var(--o)', mini ? 6 : 11)}</g>`;
-  const lw = mini ? 8 : 16;
-  g += txt(X(cur[0]) - lw, Y(cur[1]) - (mini ? 8 : 6), man(a.last), 'var(--o)', 'end', fs);
-  if (!mini) g += txt(X(cur[0]) - lw, Y(cur[1]) + 22, `(전저 ${man(stock.recentLow)}, ${pct(a.last / stock.recentLow - 1)})`, 'var(--c)', 'end', 17);
-  if (!mini) g += txt(ml, Hh - 14, ym(a.startDate), 'var(--mut)', 'start', 14) + txt(X(H.T_PEAK), Hh - 14, ym(a.peakDate), 'var(--mut)', 'middle', 14) + txt(W - mr, Hh - 14, ym(a.tDate(1)), 'var(--mut)', 'end', 14);
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${stock.full} 하이먼 민스키 템플릿 차트">${g}</svg>`;
+  g += `<path d="${path([[0, P0], [1, a.toPrice(H.TREND_SLOPE)]])}" stroke="#8890a8" stroke-width="1.5" stroke-dasharray="6 6" fill="none"/>`;
+  g += `<path d="${path(tpl)}" stroke="var(--g)" stroke-width="${mini ? 7 : 12}" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
+  g += `<path d="${path(ts)}" stroke="var(--r)" stroke-width="${mini ? 1.8 : 2.4}" fill="none" stroke-linejoin="round"/>`;
+  if (!mini && o.entry) { const y = Y(o.entry); g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--p)" stroke-width="2" stroke-dasharray="3 5"/>` + txt(ml + 4, y - 7, '내 매수가 ' + man(o.entry), 'var(--p)', 'start', 14); }
+  if (!mini && o.goal) { const y = Y(o.goal); g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--c)" stroke-width="2" stroke-dasharray="10 6"/>` + txt(ml + 4, y + (o.entry && Math.abs(Y(o.entry) - y) < 22 ? 18 : -7), `내 목표가 ${man(o.goal)} (${pct(o.goal / a.last - 1)})`, 'var(--c)', 'start', 14); }
+  g += dot(pk, 'var(--r)', mini ? 5 : 9) + (!mini && W < 560 ? txt(X(pk[0]) - 14, Y(pk[1]) + 5, '고점 ' + man(peakP), 'var(--r)', 'end', 15, 700) : txt(X(pk[0]), Y(pk[1]) - (mini ? 9 : 16), (mini ? '' : '고점 ') + man(peakP), 'var(--r)', 'middle', mini ? 13 : 15, 700));
+  // 단계별 예상 강조점(투매/정상화)
+  if (!mini && hl !== '좌절') { const T = a.target(hl); g += `<circle cx="${X(T.t)}" cy="${Y(T.price)}" r="9" fill="none" stroke="var(--ink)" stroke-width="2.5"/>` + txt(X(T.t) - 16, Y(T.price) + 20, `${hl} ${man(T.price)}`, 'var(--ink)', 'end', 14, 700); }
+  g += dot(bot, 'var(--b)', mini ? 5 : 10);
+  if (mini) g += txt(W - mr, Hh - 8, `바닥 ${man(a.bottomP)}`, 'var(--b)', 'end', 13, 700);
+  else {
+    const bx = Math.max(ml + 60, Math.min(X(bot[0]), W - mr - 70));
+    g += txt(bx, Y(bot[1]) + 30, `예상 바닥 ${man(a.bottomP)}`, 'var(--b)', 'middle', 16, 700) + txt(bx, Y(bot[1]) + 50, `지금보다 ${pct(a.toBottom)} · ${ym(a.target('좌절').date)}경${a.uncertain ? '±' : ''}`, 'var(--mut)', 'middle', 13);
+    g += `<circle class="drag" cx="${X(bot[0])}" cy="${Y(o.goal || bot[1])}" r="22" fill="#0000"><title>위아래로 끌어서 내 목표가 설정</title></circle>`;
+    if (o.goal) g += `<circle cx="${X(bot[0])}" cy="${Y(o.goal)}" r="8" fill="var(--c)" stroke="#000" stroke-width="2" pointer-events="none"/>`;
+  }
+  // 지금: 정적인 고리(깜빡임 없음)
+  g += `<circle cx="${X(cur[0])}" cy="${Y(cur[1])}" r="${mini ? 9 : 16}" fill="none" stroke="var(--o)" stroke-width="2" opacity=".5"/>` + dot(cur, 'var(--o)', mini ? 5 : 9);
+  const cx = X(cur[0]), right = cx + (mini ? 60 : 110) < W;
+  g += right ? txt(cx + (mini ? 10 : 22), Y(cur[1]) + 5, (mini ? '' : '지금 ') + man(a.last), 'var(--o)', 'start', mini ? 13 : 16, 700)
+    : txt(cx - (mini ? 10 : 20), Y(cur[1]) - (mini ? 8 : 14), (mini ? '' : '지금 ') + man(a.last), 'var(--o)', 'end', mini ? 13 : 16, 700);
+  if (!mini) g += txt(ml, Hh - 12, ym(a.startDate), 'var(--mut)', 'start', 13) + txt(X(H.T_PEAK), Hh - 12, ym(a.peakDate), 'var(--mut)', 'middle', 13) + txt(W - mr, Hh - 12, ym(a.tDate(1)), 'var(--mut)', 'end', 13);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${stock.full} 버블 단계 템플릿 차트">${g}</svg>`;
   if (mini) return;
   box.querySelector('.drag').onpointerdown = e => {
     e.preventDefault(); box._drag = true; box._scale = [lo, hi];
     const mv = ev => {
-      const r = box.getBoundingClientRect(), py = ev.clientY - r.top;
-      const v = lo + (1 - (py - mt) / (Hh - mt - mb)) * (hi - lo);
+      const r = box.getBoundingClientRect(), v = lo + (1 - (ev.clientY - r.top - mt) / (Hh - mt - mb)) * (hi - lo);
       st(stock.id).goal = Math.round(Math.max(lo, Math.min(hi, v)) / 100) * 100; renderDetail();
     };
-    const up = () => { box._drag = false; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save(); render(); };
+    const up = () => { box._drag = false; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save(); renderDetail(); };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
 }
@@ -233,53 +281,57 @@ function draw(box, a, mini) {
 function renderCards() {
   $('cards').innerHTML = D.stocks.map(s => {
     const a = an(s);
-    return `<button class="card" data-id="${s.id}" aria-pressed="${s.id === sel}"><div class="top"><b>${s.name}</b><span class="badge">${H.STAGES[a.stage].name}</span><span class="sub">주봉 · ${a.fit.L}개월 · 좌절까지 <span class="num" style="color:var(--y)">${pct(a.toBottom)}</span></span></div><div class="mini fig"></div></button>`;
+    return `<button class="card" data-id="${s.id}" aria-pressed="${s.id === sel}"><div class="top"><b>${s.name}</b><span class="badge">${H.STAGES[a.stage].name}</span><span class="sub n">바닥까지 <strong>${pct(a.toBottom)}</strong></span></div><div class="mini fig"></div></button>`;
   }).join('');
-  $('cards').querySelectorAll('.card').forEach(el => {
-    el.onclick = () => { sel = el.dataset.id; store.set('sel', sel); render(); };
-  });
+  $('cards').querySelectorAll('.card').forEach(el => { el.onclick = () => { sel = el.dataset.id; store.set('sel', sel); render(); }; });
   D.stocks.forEach((s, i) => draw($('cards').children[i].querySelector('.mini'), an(s), true));
 }
 
 function renderDetail() {
-  const s = D.stocks.find(x => x.id === sel), a = an(s), o = st(s.id);
-  $('dName').textContent = s.name; $('dBadge').textContent = H.STAGES[a.stage].name;
-  $('dMeta').textContent = `${s.full} ${s.code} · 주봉 · ${a.fit.L}개월`;
-  $('dFlow').innerHTML = H.STAGES.map((x, i) => `<span class="${i < a.stage ? 'done' : i === a.stage ? 'now' : ''}">${x.name}</span>`).join(' → ');
+  const s = D.stocks.find(x => x.id === sel), a = an(s), o = st(s.id), now = H.STAGES[a.stage].name;
+  const B = a.target('좌절'), dateNote = BT ? `과거 검증에서 바닥 시점은 중앙 ±${BT.summary.medAbsDateErrMo.toFixed(0)}개월 빗나갔습니다` : '시점은 참고용입니다';
+  $('dName').textContent = s.name; $('dBadge').textContent = now;
+  $('dMeta').textContent = `${s.full} ${s.code} · 주봉 · 템플릿 기간 ${a.fit.L}개월`;
+  $('dLead').innerHTML = `지금은 <strong>${now}</strong> 단계입니다. 템플릿대로라면 바닥은 <em>${man(a.bottomP)}</em>이고, 지금보다 <em>${Math.abs(Math.round(a.toBottom * 100))}% ${a.toBottom < 0 ? '낮습니다' : '높습니다'}</em>.<small>바닥 시점은 ${ymk(B.date)}경${a.uncertain ? '±' : ''}이지만, ${dateNote}.</small>`;
   $('dPrice').textContent = won(a.last);
-  $('sBottom').textContent = pct(a.toBottom);
-  $('sBottomP').textContent = man(a.bottomP);
-  $('sPeak').textContent = pct(a.last / a.peakP - 1);
-  const T = a.target($('tgt').value), days = Math.round((T.date - Date.now()) / 864e5);
-  $('sDday').textContent = (days >= 0 ? 'D-' + days : 'D+' + -days) + (a.uncertain ? '±' : '');
-  $('sDday').title = T.date.toISOString().slice(0, 10) + ' · ' + man(T.price);
-  const end = H.STAGES.findIndex(x => x.name === '좌절');
-  $('bar').innerHTML = H.STAGES.map((x, i) => {
-    const on = i >= a.stage && i <= end, k = on ? Math.round(1 + (i - a.stage) / Math.max(1, end - a.stage) * 9) : 0;
-    return `<i title="${x.name}" style="background:${CELL[k]}${i === a.stage ? ';outline:2px solid var(--o);outline-offset:1px' : ''}"></i>`;
-  }).join('');
-  $('win').value = a.fit.L; $('winV').textContent = a.fit.L + '개월' + (o.L ? ' (수동)' : ' (자동)');
-  $('entry').value = o.entry || '';
-  $('plV').textContent = o.entry ? `${pct(a.last / o.entry - 1)} · 바닥 시 ${pct(a.bottomP / o.entry - 1)}` : '';
-  $('plV').style.color = o.entry && a.last < o.entry ? 'var(--r)' : 'var(--b)';
+  $('dPriceSub').textContent = `고점 ${man(a.peakP)} 대비 ${pct(a.last / a.peakP - 1)} · 최근 저점 ${man(s.recentLow)} 대비 ${pct(a.last / s.recentLow - 1)}`;
+  // 단계 칩: 상승기는 한 칩으로 접고, 고점 이후 단계를 모두 보여줌
+  const from = Math.min(a.stage, PEAK_I);
+  const chips = [];
+  if (from > 0) chips.push(`<span class="s past">상승기 ${from}단계 지남</span>`);
+  H.STAGES.forEach((x, i) => { if (i < from) return;
+    const cls = i < a.stage ? 'done' : i === a.stage ? 'now' : x.name === '좌절' ? 'goal' : '';
+    chips.push(`<span class="s ${cls}">${i === a.stage ? '지금 · ' : ''}${x.name}${x.name === '좌절' ? ' (바닥)' : ''}</span>`); });
+  $('steps').innerHTML = chips.join('<span class="arr">›</span>');
+  // 단계별 예상표
+  const today = Date.now();
+  $('tt').innerHTML = ['단계', '예상 가격', '지금 대비', '시점'].map((h, i) => `<div class="h ${i ? 'r' : ''}">${h}</div>`).join('') +
+    ROWS.map(([k, label]) => {
+      const T = a.target(k), gone = H.stageAt(T.t) < a.stage || T.t < a.tPrice, d = Math.round((T.date - today) / 864e5);
+      return `<div class="row ${hl === k ? 'on' : ''} ${gone ? 'gone' : ''}" data-k="${k}" role="button" tabindex="0" aria-pressed="${hl === k}"><div class="stg">${label}</div><div class="r n">${man(T.price)}</div><div class="r n">${gone ? '지남' : pct(T.price / a.last - 1)}</div><div class="r n">${ym(T.date)} <small style="color:var(--mut)">${d >= 0 ? 'D-' + d : '지남'}</small></div></div>`;
+    }).join('');
+  $('tt').querySelectorAll('.row').forEach(r => { const go = () => { hl = r.dataset.k; renderDetail(); }; r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  $('ttNote').textContent = '가격은 대체로 참고할 만하지만 시점(D-day)은 정확도가 낮습니다.' + (a.uncertain ? ' 현재가 기준 위치와 시간 기준 위치가 달라 시점 오차가 더 클 수 있습니다(±).' : '');
+  // 내 가격
+  if (document.activeElement !== $('entry')) $('entry').value = o.entry || '';
   if (document.activeElement !== $('goal')) $('goal').value = o.goal || '';
-  $('goalV').textContent = o.goal ? `현재가 대비 ${pct(o.goal / a.last - 1)}` + (o.entry ? ` · 진입가 대비 ${pct(o.goal / o.entry - 1)}` : '') + ` · 예상 바닥 대비 ${pct(o.goal / a.bottomP - 1)}` : '';
-  $('dInfo').textContent = `시작 ${ym(a.startDate)} (${man(a.P0)}) · 정점 ${ym(a.peakDate)} · 맞춤 오차 ${a.fit.rmse.toFixed(3)} (자동 최적 ${a.best.L}개월) · 시간 기준 단계 ${H.STAGES[a.stageTime].name}` + (BT ? ` · 바닥 날짜는 과거 검증에서 중앙 ±${BT.summary.medAbsDateErrMo.toFixed(1)}개월 빗나갔습니다` : '');
+  $('plV').innerHTML = o.entry ? `지금 수익률 <b style="color:${a.last < o.entry ? 'var(--r)' : 'var(--b)'}">${pct(a.last / o.entry - 1)}</b> · 예상 바닥까지 가면 <b>${pct(a.bottomP / o.entry - 1)}</b>` : '<span style="color:var(--dim)">입력하면 수익률을 계산합니다</span>';
+  $('goalV').innerHTML = o.goal ? `지금보다 <b style="color:var(--c)">${pct(o.goal / a.last - 1)}</b> · 예상 바닥보다 ${pct(o.goal / a.bottomP - 1)}` + (o.entry ? ` · 매수가 대비 ${pct(o.goal / o.entry - 1)}` : '') : '<span style="color:var(--dim)">입력하거나 차트의 초록 점을 끌어서 정하세요</span>';
+  // 고급
+  $('win').value = a.fit.L; $('winV').textContent = a.fit.L + '개월' + (o.L ? ' (수동)' : ' (자동)');
+  $('dInfo').textContent = `시작 ${ym(a.startDate)} (${man(a.P0)}) · 고점 ${ym(a.peakDate)} · 맞춤 오차 ${a.fit.rmse.toFixed(3)} (자동 최적 ${a.best.L}개월) · 시간 기준 단계 ${H.STAGES[a.stageTime].name}`;
   draw($('chart'), a, false);
 }
 
 function render() { renderCards(); renderDetail(); }
-const save = () => store.set('state', state);
 $('win').oninput = e => { st(sel).L = +e.target.value; save(); render(); };
 $('auto').onclick = () => { delete st(sel).L; save(); render(); };
 $('entry').oninput = e => { const v = +e.target.value; if (v > 0) st(sel).entry = v; else delete st(sel).entry; save(); renderDetail(); };
 $('clr').onclick = () => { delete st(sel).entry; save(); renderDetail(); };
-$('tgt').onchange = renderDetail;
 $('goal').oninput = e => { const v = +e.target.value; if (v > 0) st(sel).goal = v; else delete st(sel).goal; save(); renderDetail(); };
 $('goalBot').onclick = () => { const a = an(D.stocks.find(x => x.id === sel)); st(sel).goal = Math.round(a.bottomP / 100) * 100; save(); renderDetail(); };
 $('goalClr').onclick = () => { delete st(sel).goal; save(); renderDetail(); };
 
-let BT = null;
 function renderBT() {
   const S = BT.summary, ok = BT.cases.filter(c => !c.skip), mo = v => (v > 0 ? '+' : '') + v.toFixed(1) + '개월';
   $('btTitle').textContent = `과거 버블 ${S.n}건: 바닥 가격은 중앙 오차 ${Math.round(S.medAbsPriceErr * 100)}%, 바닥 시점은 ${Math.abs(S.medDateErrMo).toFixed(1)}개월 이르게 빗나감`;
@@ -287,10 +339,10 @@ function renderBT() {
     ['±25% 안에 들어온 건수', `${S.within25}/${S.n}`, `예측이 더 높았던 건 ${S.tooHigh}`],
     ['바닥 날짜 중앙 오차', '±' + S.medAbsDateErrMo.toFixed(1) + '개월', `${S.early}/${S.n}건이 실제보다 이름`],
     ['±4개월 안에 들어온 건수', `${S.within4mo}/${S.n}`, '날짜 보정은 교차검증에서 오히려 악화']];
-  $('btK').innerHTML = k.map(([l, v, s]) => `<div class="stat"><small>${l}</small><span class="v num">${v}</span><small>${s}</small></div>`).join('');
+  $('btK').innerHTML = k.map(([l, v, s]) => `<div class="stat"><small>${l}</small><span class="v n">${v}</span><small>${s}</small></div>`).join('');
   const bar = (v, lo, hi, good) => { const z = -lo / (hi - lo) * 100, x = (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; return `<div class="trk"><i class="z" style="left:${z}%"></i><i class="b ${good ? 'ok' : 'no'}" style="left:${Math.min(z, x)}%;width:${Math.abs(x - z)}%"></i></div>`; };
   $('btRows').innerHTML = ['버블 (고점)', '추가 하락 예측/실제', '바닥 가격 오차', '', '바닥 날짜 오차', ''].map((h, i) => `<div class="h ${i === 3 || i === 5 ? 'r' : ''}">${h}</div>`).join('') +
-    ok.map(c => `<div class="${/\.KS$/.test(c.sym) ? 'kr' : ''}">${c.name}<br><small style="color:var(--mut)">${c.peak.slice(0, 7)}</small></div><div class="num">${pct(c.predDrop)} / ${pct(c.actDrop)}</div>${bar(c.priceErr, -0.6, 1.2, Math.abs(c.priceErr) <= 0.25)}<div class="r num">${pct(c.priceErr)}</div>${bar(c.dateErrMo, -28, 10, Math.abs(c.dateErrMo) <= 4)}<div class="r num">${mo(c.dateErrMo)}</div>`).join('');
+    ok.map(c => `<div class="${/\.KS$/.test(c.sym) ? 'kr' : ''}">${c.name}<br><small style="color:var(--mut)">${c.peak.slice(0, 7)}</small></div><div class="n">${pct(c.predDrop)} / ${pct(c.actDrop)}</div>${bar(c.priceErr, -0.6, 1.2, Math.abs(c.priceErr) <= 0.25)}<div class="r n">${pct(c.priceErr)}</div>${bar(c.dateErrMo, -28, 10, Math.abs(c.dateErrMo) <= 4)}<div class="r n">${mo(c.dateErrMo)}</div>`).join('');
   const kr = ok.filter(c => /\.KS$/.test(c.sym)), rng = (a, f) => [Math.min(...a.map(f)), Math.max(...a.map(f))];
   const [p1, p2] = rng(kr, c => c.priceErr), [d1, d2] = rng(kr, c => c.dateErrMo);
   $('btNote').textContent = `삼전·하닉의 지난 두 사이클(2018, 2021)에서는 바닥 가격 오차가 ${pct(p1)}~${pct(p2)}로 가까웠지만 날짜는 ${mo(d1)}~${mo(d2)}로 흔들렸습니다. 나스닥·시스코·ARKK·닛케이처럼 거품이 큰 버블은 바닥이 템플릿보다 훨씬 깊고(사이클 시작가 아래) 훨씬 늦게 왔습니다. 데이터: Yahoo Finance 주봉 종가.`;
@@ -299,7 +351,7 @@ function renderBT() {
 Promise.all([fetch('data.json').then(r => r.json()), fetch('backtest.json').then(r => r.json()).catch(() => null)]).then(([d, bt]) => {
   D = d; BT = bt; sel = store.get('sel') || 'ss'; $('asof').textContent = d.asOf;
   render(); if (BT) renderBT();
-  const ro = new ResizeObserver(() => render()); ro.observe($('chart'));
+  let rw = 0; const ro = new ResizeObserver(() => { const w = $('chart').clientWidth; if (w !== rw) { rw = w; render(); } }); ro.observe($('chart'));
 }).catch(() => { $('cards').textContent = '데이터를 불러오지 못했습니다.'; });
 }
 </script>
