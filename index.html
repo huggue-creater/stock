@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>하이먼 차트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 트레이딩 보조지표 앱
+   IDEA 어두운 증권 앱 화면 위에 버블 사이클 템플릿과 실제 주가를 겹친 계기판
+   PICTURE 상세 차트: 굵은 초록 템플릿, 빨간 실제 주봉, 정점/현재/바닥 세 점
+   COLOUR 거의 검정 바탕, 템플릿 초록, 주가 빨강, 현재 주황, 바닥 형광초록
+   TYPE DotGothic16(숫자) + IBM Plex Sans KR
+   LAYOUT 위: 종목 카드 2개, 아래: 큰 차트 | 단계·수치·조절 패널. 폰은 세로로 */
+:root{color-scheme:dark;--bg:#06070b;--panel:#0f121a;--line:#252a36;--ink:#eef1f6;--mut:#8d94a6;--g:#3aa53a;--r:#ff3d3d;--o:#ffa41c;--b:#27e34f;--c:#43c8ea;--p:#a97dff;--y:#f0c419}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.num{font-family:"DotGothic16","IBM Plex Sans KR",monospace;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0;color:var(--b);font-weight:700}
+header p{margin:0;color:var(--mut);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 8px;cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .15s}
+.card:hover{border-color:#3a4152}
+.card[aria-pressed=true]{border-color:var(--o)}
+.card .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card b{font-size:22px;color:var(--b);font-weight:700}
+.badge{background:#3a2a08;color:var(--o);border-radius:99px;padding:1px 10px;font-size:14px;font-weight:500}
+.card .sub{color:var(--mut);font-size:13px;margin-left:auto}
+.mini{position:relative;height:170px}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.drag{cursor:ns-resize;touch-action:none}
+.detail{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
+.box{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}
+.chart{min-height:560px}
+.name{display:flex;align-items:center;gap:10px}
+.name b{font-size:28px;color:var(--b)}
+.meta{color:var(--mut);font-size:13px;margin-top:2px}
+.flow{margin:10px 0 4px;color:#b9bfcc;font-size:14px;line-height:1.7}
+.flow span.done{color:#5d6475}
+.flow span.now{color:var(--o);font-weight:700}
+.price{font-size:clamp(44px,6vw,64px);line-height:1;margin:10px 0 14px;letter-spacing:.02em}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.stat small{display:block;color:var(--mut);font-size:13px}
+.stat .v{font-size:24px;white-space:nowrap}
+.stat .v.dn{color:var(--y)}
+select,input{font:16px "IBM Plex Sans KR",sans-serif;background:#0a0c12;color:var(--ink);border:1.5px solid #3a4152;border-radius:10px;padding:6px 8px}
+.dday{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:6px 0 2px}
+.bar i{height:26px;border-radius:5px;border:1.5px solid #2e3443}
+.barcap{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.barcap span:last-child{color:var(--b)}
+.ctl{display:grid;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ctl label{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;margin-bottom:4px}
+.ctl label b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--o);padding:0;border:0;background:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input{width:11em}
+button.sm{font:14px "IBM Plex Sans KR",sans-serif;background:#1a1f2b;color:var(--ink);border:1.5px solid #3a4152;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:36px}
+button.sm:hover{border-color:var(--o)}
+.pl{font-size:15px}
+.info{color:var(--mut);font-size:13px;margin-top:10px}
+footer{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;color:var(--mut);font-size:14px}
+footer h2{color:var(--ink);font-size:16px;margin:0 0 6px}
+footer ol{margin:0;padding-left:1.2em}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.bt{margin-top:14px}
+.bthead{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:14px}
+.bt h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
+.bt p{margin:0;color:var(--mut);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpis .stat .v{font-size:22px}
+.scroll{overflow-x:auto}
+.btgrid{display:grid;grid-template-columns:7.5em 8.5em minmax(120px,1fr) 4.2em minmax(120px,1fr) 5.4em;gap:6px 10px;align-items:center;min-width:640px;font-size:14px}
+.btgrid .h{color:var(--mut);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.btgrid .kr{font-weight:700;color:var(--b)}
+.btgrid .r{text-align:right;white-space:nowrap}
+.trk{position:relative;height:14px;background:#151924;border-radius:3px}
+.trk i{position:absolute;top:0;bottom:0}
+.trk .z{width:1.5px;background:#59607a}
+.trk .b{border-radius:2px}
+.trk .ok{background:var(--b)}
+.trk .no{background:var(--o)}
+@media(max-width:860px){.bthead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.detail,footer{grid-template-columns:minmax(0,1fr)}.chart{min-height:460px}}
+@media(max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.mini{height:140px}.chart{min-height:420px}h1{font-size:30px}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:pl 1.6s ease-in-out infinite}@keyframes pl{50%{opacity:.35}}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>하이먼 차트</h1>
+    <p>민스키 버블 단계 템플릿 맞춤 · 주봉 · <span id="asof"></span> 종가 기준</p>
+  </header>
+  <div class="cards" id="cards"></div>
+  <div class="detail">
+    <div class="box fig chart" id="chart"></div>
+    <div class="box">
+      <div class="name"><b id="dName"></b><span class="badge" id="dBadge"></span></div>
+      <div class="meta" id="dMeta"></div>
+      <div class="flow" id="dFlow"></div>
+      <div class="price num" id="dPrice"></div>
+      <div class="stats">
+        <div class="stat"><small>좌절까지</small><span class="v dn num" id="sBottom"></span></div>
+        <div class="stat"><small>예상 바닥</small><span class="v num" id="sBottomP"></span></div>
+        <div class="stat"><small>정점 대비</small><span class="v num" id="sPeak"></span></div>
+        <div class="stat"><small class="dday">목표 <select id="tgt" aria-label="목표 단계"><option>투매</option><option selected>좌절</option><option>정상화</option></select></small><span class="v num" id="sDday"></span></div>
+      </div>
+      <div class="barcap"><span>이륙</span><span>좌절</span></div>
+      <div class="bar" id="bar"></div>
+      <div class="ctl">
+        <div>
+          <label for="win">분석 기간 <b class="num" id="winV"></b></label>
+          <div class="row"><input type="range" id="win" min="18" max="60" step="1" style="flex:1"><button class="sm" id="auto">자동 맞춤</button></div>
+        </div>
+        <div>
+          <label for="entry">진입가 <b id="plV" class="pl num"></b></label>
+          <div class="row"><input type="number" id="entry" inputmode="numeric" placeholder="예: 200000"><button class="sm" id="clr">지우기</button></div>
+        </div>
+        <div>
+          <label for="goal">목표가 · 초록 점을 끌어서도 설정 <b id="goalV" class="num" style="color:var(--b)"></b></label>
+          <div class="row"><input type="number" id="goal" inputmode="numeric" placeholder="예: 120000"><button class="sm" id="goalBot">예상 바닥으로</button><button class="sm" id="goalClr">지우기</button></div>
+        </div>
+      </div>
+      <div class="info" id="dInfo"></div>
+    </div>
+  </div>
+  <section class="box bt" id="bt" hidden>
+    <div class="bthead">
+      <div>
+        <h2 id="btTitle"></h2>
+        <p>고점 뒤 처음 -30% 떨어진 주(고점이 확인되는 시점)에 지금과 같은 엔진으로 예측한 바닥과, 고점 후 36개월 안의 실제 최저 종가를 비교했습니다. 고점이 정해진 뒤에는 예측이 바뀌지 않아 버블당 한 번만 평가합니다. 막대는 예측이 실제보다 높거나(+) 늦은(+) 쪽입니다.</p>
+      </div>
+      <div class="kpis" id="btK"></div>
+    </div>
+    <div class="scroll"><div class="btgrid" id="btRows"></div></div>
+    <p class="info" id="btNote"></p>
+  </section>
+  <footer>
+    <div>
+      <h2>계산 방법</h2>
+      <ol>
+        <li>정점 주를 템플릿 정점(t=0.62)에 고정하고, 분석 기간 18~60개월 중 정점까지의 주가가 템플릿과 가장 잘 맞는 길이를 고릅니다.</li>
+        <li>가격은 시작가를 0, 정점(고가)을 1로 두는 선형 매핑입니다. 바닥(좌절)은 장기 추세선 근처인 0.12입니다.</li>
+        <li>현재 단계는 현재가 높이로 찾은 위치(주황 점)입니다. 시간 경과로 본 위치와 크게 다르면 날짜에 ±를 붙입니다.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>읽을 때 주의</h2>
+      과거 버블 검증에서 바닥 가격은 대체로 근처였지만 바닥 시점은 맞지 않았습니다. D-day는 참고만 하세요. 투자 판단의 근거가 아닌 참고용입니다. 데이터는 Yahoo Finance 주봉 종가입니다.
+    </div>
+  </footer>
+</div>
+
+<script src="hyman-core.js"></script>
+<script>
+{
+const H = window.Hyman, $ = id => document.getElementById(id);
+const man = v => { const m = v / 1e4; return (m >= 100 ? Math.round(m) : m.toFixed(1).replace(/\.0$/, '')) + '만'; };
+const won = v => Math.round(v).toLocaleString('ko-KR');
+const pct = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
+const ym = d => String(d.getFullYear()).slice(2) + '.' + String(d.getMonth() + 1).padStart(2, '0');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('hyman:' + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('hyman:' + k, JSON.stringify(v)); } catch (e) {} } };
+let D, sel = 'ss', state = store.get('state') || {};
+const st = id => (state[id] = state[id] || {});
+const an = s => H.analyze(s, { L: st(s.id).L || 0 });
+const CELL = ['#0000', '#e8b928', '#ecd52a', '#dde82c', '#c3ee2e', '#a9ef30', '#8cf032', '#6ff034', '#52ef37', '#35ea3c', '#23e346'];
+
+function draw(box, a, mini) {
+  const W = box.clientWidth, Hh = box.clientHeight; if (!W) return;
+  const ml = mini ? 6 : 14, mr = mini ? 6 : 18, mt = mini ? 26 : 56, mb = mini ? 30 : 74;
+  const { P0, peakP, fit, stock } = a, c = stock.close, entry = st(stock.id).entry;
+  const ts = []; for (let i = fit.is; i < a.n; i++) ts.push([(i - fit.start) / fit.span, c[i]]);
+  let lo = Math.min(a.bottomP, ...ts.map(p => p[1]), P0) * 0.9, hi = peakP * 1.04;
+  if (entry && !mini) { lo = Math.min(lo, entry * 0.95); hi = Math.max(hi, entry * 1.03); }
+  const goal = st(stock.id).goal;
+  if (goal && !mini) { lo = Math.min(lo, goal * 0.95); hi = Math.max(hi, goal * 1.03); }
+  if (!mini && box._drag) [lo, hi] = box._scale;
+  const X = t => ml + t * (W - ml - mr), Y = p => mt + (1 - (p - lo) / (hi - lo)) * (Hh - mt - mb);
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  const tpl = []; for (let k = 0; k <= 300; k++) { const t = k / 300; tpl.push([t, a.toPrice(H.tplY(t))]); }
+  const cur = [a.tPrice, a.toPrice(H.tplY(a.tPrice))], bot = [H.T_BOTTOM, a.bottomP], pk = [H.T_PEAK, peakP];
+  const fs = mini ? 14 : 18, tg = $('tgt').value, T = a.target(tg);
+  const txt = (x, y, s, col, anc = 'middle', size = fs, w = 400) => `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="${anc}" class="num" font-family="DotGothic16,IBM Plex Sans KR,monospace">${s}</text>`;
+  const dot = (p, col, r) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${r}" fill="${col}" stroke="#000" stroke-width="2"/>`;
+  let g = '';
+  if (!mini) H.STAGES.forEach((s, i) => { if (i < 6) return; const x = X(s.t0); g += `<line x1="${x}" x2="${x}" y1="${mt - 20}" y2="${Hh - mb + 8}" stroke="#1b1f2a" stroke-width="1"/>`; });
+  g += `<path d="${path([[0, P0], [1, a.toPrice(H.TREND_SLOPE)]])}" stroke="#8890a8" stroke-width="2" stroke-dasharray="6 6" fill="none"/>`;
+  g += `<path d="${path(tpl)}" stroke="var(--g)" stroke-width="${mini ? 7 : 13}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g += `<path d="${path(ts)}" stroke="var(--r)" stroke-width="${mini ? 1.8 : 2.6}" fill="none" stroke-linejoin="round"/>`;
+  if (entry && !mini) { const y = Y(entry); g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--p)" stroke-width="2" stroke-dasharray="3 5"/>` + txt(ml + 4, y - 8, '진입 ' + man(entry), 'var(--p)', 'start', 15); }
+  g += dot(pk, 'var(--r)', mini ? 6 : 10) + txt(X(pk[0]), Y(pk[1]) - (mini ? 10 : 18), man(peakP), 'var(--r)');
+  if (goal && !mini) { const y = Y(goal); g += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--b)" stroke-width="2" stroke-dasharray="10 6"/>` + txt(ml + 4, y - 8, `목표 ${man(goal)} (${pct(goal / a.last - 1)})`, 'var(--b)', 'start', 15); }
+  const gp = goal && !mini ? [H.T_BOTTOM, goal] : bot;
+  g += dot(gp, 'var(--b)', mini ? 6 : 10);
+  if (!mini) g += `<circle class="drag" cx="${X(gp[0])}" cy="${Y(gp[1])}" r="24" fill="#0000"><title>끌어서 목표가 설정</title></circle>`;
+  const bd = ym(a.target('좌절').date) + (a.uncertain ? '±' : '');
+  if (mini) g += txt(W - mr, Hh - 8, `${man(a.bottomP)}(${bd})`, 'var(--ink)', 'end', 14);
+  else {
+    const bx = Math.min(X(bot[0]), W - mr - 120);
+    g += txt(bx, Y(bot[1]) + 34, `${man(a.bottomP)}(${bd})`, 'var(--ink)', 'middle', 20) + txt(bx, Y(bot[1]) + 60, '좌절까지 ' + pct(a.toBottom), '#e9d8a0', 'middle', 18);
+    if (tg !== '좌절') { const tp = [T.t, T.price]; g += `<circle cx="${X(tp[0])}" cy="${Y(tp[1])}" r="7" fill="none" stroke="var(--c)" stroke-width="2.5"/>` + txt(Math.min(X(tp[0]), W - mr - 60), Y(tp[1]) - 14, tg + ' ' + man(T.price), 'var(--c)', 'middle', 15); }
+  }
+  g += `<g class="pulse">${dot(cur, 'var(--o)', mini ? 6 : 11)}</g>`;
+  const lw = mini ? 8 : 16;
+  g += txt(X(cur[0]) - lw, Y(cur[1]) - (mini ? 8 : 6), man(a.last), 'var(--o)', 'end', fs);
+  if (!mini) g += txt(X(cur[0]) - lw, Y(cur[1]) + 22, `(전저 ${man(stock.recentLow)}, ${pct(a.last / stock.recentLow - 1)})`, 'var(--c)', 'end', 17);
+  if (!mini) g += txt(ml, Hh - 14, ym(a.startDate), 'var(--mut)', 'start', 14) + txt(X(H.T_PEAK), Hh - 14, ym(a.peakDate), 'var(--mut)', 'middle', 14) + txt(W - mr, Hh - 14, ym(a.tDate(1)), 'var(--mut)', 'end', 14);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${stock.full} 하이먼 민스키 템플릿 차트">${g}</svg>`;
+  if (mini) return;
+  box.querySelector('.drag').onpointerdown = e => {
+    e.preventDefault(); box._drag = true; box._scale = [lo, hi];
+    const mv = ev => {
+      const r = box.getBoundingClientRect(), py = ev.clientY - r.top;
+      const v = lo + (1 - (py - mt) / (Hh - mt - mb)) * (hi - lo);
+      st(stock.id).goal = Math.round(Math.max(lo, Math.min(hi, v)) / 100) * 100; renderDetail();
+    };
+    const up = () => { box._drag = false; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); save(); render(); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  };
+}
+
+function renderCards() {
+  $('cards').innerHTML = D.stocks.map(s => {
+    const a = an(s);
+    return `<button class="card" data-id="${s.id}" aria-pressed="${s.id === sel}"><div class="top"><b>${s.name}</b><span class="badge">${H.STAGES[a.stage].name}</span><span class="sub">주봉 · ${a.fit.L}개월 · 좌절까지 <span class="num" style="color:var(--y)">${pct(a.toBottom)}</span></span></div><div class="mini fig"></div></button>`;
+  }).join('');
+  $('cards').querySelectorAll('.card').forEach(el => {
+    el.onclick = () => { sel = el.dataset.id; store.set('sel', sel); render(); };
+  });
+  D.stocks.forEach((s, i) => draw($('cards').children[i].querySelector('.mini'), an(s), true));
+}
+
+function renderDetail() {
+  const s = D.stocks.find(x => x.id === sel), a = an(s), o = st(s.id);
+  $('dName').textContent = s.name; $('dBadge').textContent = H.STAGES[a.stage].name;
+  $('dMeta').textContent = `${s.full} ${s.code} · 주봉 · ${a.fit.L}개월`;
+  $('dFlow').innerHTML = H.STAGES.map((x, i) => `<span class="${i < a.stage ? 'done' : i === a.stage ? 'now' : ''}">${x.name}</span>`).join(' → ');
+  $('dPrice').textContent = won(a.last);
+  $('sBottom').textContent = pct(a.toBottom);
+  $('sBottomP').textContent = man(a.bottomP);
+  $('sPeak').textContent = pct(a.last / a.peakP - 1);
+  const T = a.target($('tgt').value), days = Math.round((T.date - Date.now()) / 864e5);
+  $('sDday').textContent = (days >= 0 ? 'D-' + days : 'D+' + -days) + (a.uncertain ? '±' : '');
+  $('sDday').title = T.date.toISOString().slice(0, 10) + ' · ' + man(T.price);
+  const end = H.STAGES.findIndex(x => x.name === '좌절');
+  $('bar').innerHTML = H.STAGES.map((x, i) => {
+    const on = i >= a.stage && i <= end, k = on ? Math.round(1 + (i - a.stage) / Math.max(1, end - a.stage) * 9) : 0;
+    return `<i title="${x.name}" style="background:${CELL[k]}${i === a.stage ? ';outline:2px solid var(--o);outline-offset:1px' : ''}"></i>`;
+  }).join('');
+  $('win').value = a.fit.L; $('winV').textContent = a.fit.L + '개월' + (o.L ? ' (수동)' : ' (자동)');
+  $('entry').value = o.entry || '';
+  $('plV').textContent = o.entry ? `${pct(a.last / o.entry - 1)} · 바닥 시 ${pct(a.bottomP / o.entry - 1)}` : '';
+  $('plV').style.color = o.entry && a.last < o.entry ? 'var(--r)' : 'var(--b)';
+  if (document.activeElement !== $('goal')) $('goal').value = o.goal || '';
+  $('goalV').textContent = o.goal ? `현재가 대비 ${pct(o.goal / a.last - 1)}` + (o.entry ? ` · 진입가 대비 ${pct(o.goal / o.entry - 1)}` : '') + ` · 예상 바닥 대비 ${pct(o.goal / a.bottomP - 1)}` : '';
+  $('dInfo').textContent = `시작 ${ym(a.startDate)} (${man(a.P0)}) · 정점 ${ym(a.peakDate)} · 맞춤 오차 ${a.fit.rmse.toFixed(3)} (자동 최적 ${a.best.L}개월) · 시간 기준 단계 ${H.STAGES[a.stageTime].name}` + (BT ? ` · 바닥 날짜는 과거 검증에서 중앙 ±${BT.summary.medAbsDateErrMo.toFixed(1)}개월 빗나갔습니다` : '');
+  draw($('chart'), a, false);
+}
+
+function render() { renderCards(); renderDetail(); }
+const save = () => store.set('state', state);
+$('win').oninput = e => { st(sel).L = +e.target.value; save(); render(); };
+$('auto').onclick = () => { delete st(sel).L; save(); render(); };
+$('entry').oninput = e => { const v = +e.target.value; if (v > 0) st(sel).entry = v; else delete st(sel).entry; save(); renderDetail(); };
+$('clr').onclick = () => { delete st(sel).entry; save(); renderDetail(); };
+$('tgt').onchange = renderDetail;
+$('goal').oninput = e => { const v = +e.target.value; if (v > 0) st(sel).goal = v; else delete st(sel).goal; save(); renderDetail(); };
+$('goalBot').onclick = () => { const a = an(D.stocks.find(x => x.id === sel)); st(sel).goal = Math.round(a.bottomP / 100) * 100; save(); renderDetail(); };
+$('goalClr').onclick = () => { delete st(sel).goal; save(); renderDetail(); };
+
+let BT = null;
+function renderBT() {
+  const S = BT.summary, ok = BT.cases.filter(c => !c.skip), mo = v => (v > 0 ? '+' : '') + v.toFixed(1) + '개월';
+  $('btTitle').textContent = `과거 버블 ${S.n}건: 바닥 가격은 중앙 오차 ${Math.round(S.medAbsPriceErr * 100)}%, 바닥 시점은 ${Math.abs(S.medDateErrMo).toFixed(1)}개월 이르게 빗나감`;
+  const k = [['바닥 가격 중앙 오차', '±' + Math.round(S.medAbsPriceErr * 100) + '%', `단순 규칙(고점 -65%)은 ±${Math.round(S.medAbsNaiveErr * 100)}%`],
+    ['±25% 안에 들어온 건수', `${S.within25}/${S.n}`, `예측이 더 높았던 건 ${S.tooHigh}`],
+    ['바닥 날짜 중앙 오차', '±' + S.medAbsDateErrMo.toFixed(1) + '개월', `${S.early}/${S.n}건이 실제보다 이름`],
+    ['±4개월 안에 들어온 건수', `${S.within4mo}/${S.n}`, '날짜 보정은 교차검증에서 오히려 악화']];
+  $('btK').innerHTML = k.map(([l, v, s]) => `<div class="stat"><small>${l}</small><span class="v num">${v}</span><small>${s}</small></div>`).join('');
+  const bar = (v, lo, hi, good) => { const z = -lo / (hi - lo) * 100, x = (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; return `<div class="trk"><i class="z" style="left:${z}%"></i><i class="b ${good ? 'ok' : 'no'}" style="left:${Math.min(z, x)}%;width:${Math.abs(x - z)}%"></i></div>`; };
+  $('btRows').innerHTML = ['버블 (고점)', '추가 하락 예측/실제', '바닥 가격 오차', '', '바닥 날짜 오차', ''].map((h, i) => `<div class="h ${i === 3 || i === 5 ? 'r' : ''}">${h}</div>`).join('') +
+    ok.map(c => `<div class="${/\.KS$/.test(c.sym) ? 'kr' : ''}">${c.name}<br><small style="color:var(--mut)">${c.peak.slice(0, 7)}</small></div><div class="num">${pct(c.predDrop)} / ${pct(c.actDrop)}</div>${bar(c.priceErr, -0.6, 1.2, Math.abs(c.priceErr) <= 0.25)}<div class="r num">${pct(c.priceErr)}</div>${bar(c.dateErrMo, -28, 10, Math.abs(c.dateErrMo) <= 4)}<div class="r num">${mo(c.dateErrMo)}</div>`).join('');
+  const kr = ok.filter(c => /\.KS$/.test(c.sym)), rng = (a, f) => [Math.min(...a.map(f)), Math.max(...a.map(f))];
+  const [p1, p2] = rng(kr, c => c.priceErr), [d1, d2] = rng(kr, c => c.dateErrMo);
+  $('btNote').textContent = `삼전·하닉의 지난 두 사이클(2018, 2021)에서는 바닥 가격 오차가 ${pct(p1)}~${pct(p2)}로 가까웠지만 날짜는 ${mo(d1)}~${mo(d2)}로 흔들렸습니다. 나스닥·시스코·ARKK·닛케이처럼 거품이 큰 버블은 바닥이 템플릿보다 훨씬 깊고(사이클 시작가 아래) 훨씬 늦게 왔습니다. 데이터: Yahoo Finance 주봉 종가.`;
+  $('bt').hidden = false;
+}
+Promise.all([fetch('data.json').then(r => r.json()), fetch('backtest.json').then(r => r.json()).catch(() => null)]).then(([d, bt]) => {
+  D = d; BT = bt; sel = store.get('sel') || 'ss'; $('asof').textContent = d.asOf;
+  render(); if (BT) renderBT();
+  const ro = new ResizeObserver(() => render()); ro.observe($('chart'));
+}).catch(() => { $('cards').textContent = '데이터를 불러오지 못했습니다.'; });
+}
+</script>
+</body>
+</html>
