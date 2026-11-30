@@ -348,7 +348,7 @@ function renderBT() {
   $('btNote').textContent = `삼전·하닉의 지난 두 사이클(2018, 2021)에서는 바닥 가격 오차가 ${pct(p1)}~${pct(p2)}로 가까웠지만 날짜는 ${mo(d1)}~${mo(d2)}로 흔들렸습니다. 나스닥·시스코·ARKK·닛케이처럼 거품이 큰 버블은 바닥이 템플릿보다 훨씬 깊고(사이클 시작가 아래) 훨씬 늦게 왔습니다. 데이터: Yahoo Finance 주봉 종가.`;
   $('bt').hidden = false;
 }
-Promise.all([fetch('data.json').then(r => r.json()), fetch('backtest.json').then(r => r.json()).catch(() => null)]).then(([d, bt]) => {
+Promise.all([fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()), fetch('backtest.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null)]).then(([d, bt]) => {
   D = d; BT = bt; sel = store.get('sel') || 'ss'; $('asof').textContent = d.asOf;
   render(); if (BT) renderBT();
   let rw = 0; const ro = new ResizeObserver(() => { const w = $('chart').clientWidth; if (w !== rw) { rw = w; render(); } }); ro.observe($('chart'));
