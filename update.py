@@ -6,6 +6,8 @@ import json, sys, time, urllib.request, datetime as dt
 STOCKS = [
     {"id": "ss", "name": "삼전", "full": "삼성전자", "code": "005930", "yahoo": "005930.KS"},
     {"id": "hx", "name": "하닉", "full": "SK하이닉스", "code": "000660", "yahoo": "000660.KS"},
+    # 비트코인은 템플릿과 모양이 달라 고점 전 사이클 최저점을 시작점으로 고정한다(hyman-core.js anchor 참고)
+    {"id": "btc", "name": "비트코인", "full": "비트코인(원화)", "code": "BTC-KRW", "yahoo": "BTC-KRW", "anchor": "cycleLow"},
 ]
 WEEK = 604800
 
@@ -50,15 +52,17 @@ def build(path="data.json"):
         ip = close.index(max(close))
         peak_high = max(r[2] for r in rows[max(0, ip - 1): ip + 2])
         recent_low = min(r[3] for r in rows[-6:])
+        t = dt.datetime.fromtimestamp(meta.get("regularMarketTime", rows[-1][0]), dt.timezone(dt.timedelta(hours=9)))
         stocks.append({**{k: s[k] for k in ("id", "name", "full", "code")},
+                       **({"anchor": s["anchor"]} if "anchor" in s else {}),
+                       "asOf": t.date().isoformat(),
                        "ts0": rows[0][0], "close": close,
                        "peakHigh": peak_high, "recentLow": recent_low})
-        t = dt.datetime.fromtimestamp(meta.get("regularMarketTime", rows[-1][0]), dt.timezone(dt.timedelta(hours=9)))
-        asof = t.date().isoformat()
+        asof = max(asof or "", t.date().isoformat())
     json.dump({"asOf": asof, "stocks": stocks}, open(path, "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
     for s in stocks:
-        print(s["name"], len(s["close"]), "last", s["close"][-1], "peakHigh", s["peakHigh"], "recentLow", s["recentLow"])
+        print(s["name"], s["asOf"], len(s["close"]), "last", s["close"][-1], "peakHigh", s["peakHigh"], "recentLow", s["recentLow"])
     print("asOf", asof, "->", path)
 
 

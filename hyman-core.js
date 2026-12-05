@@ -51,13 +51,20 @@
 
   function analyze(stock, opts = {}) {
     const c = stock.close, n = c.length, ip = c.indexOf(Math.max(...c)), peakP = stock.peakHigh;
-    const maxL = Math.min(60, Math.floor((ip - 2) / (T_PEAK * WPM)));
+    // 종목별 설정: maxL(최대 분석 기간, 기본 60개월), lenPenalty(긴 기간 패널티, 기본 0.003)
+    const maxL = Math.min(stock.maxL || 60, Math.floor((ip - 2) / (T_PEAK * WPM)));
     const fits = [];
     for (let L = 18; L <= maxL; L++) { const f = evalWindow(c, ip, peakP, L); if (f) fits.push(f); }
     // 긴 구간일수록 평탄부가 오차를 희석하므로 36개월 초과분에 약한 패널티
-    const score = f => f.rmse * (1 + 0.003 * Math.max(0, f.L - 36));
+    const pen = stock.lenPenalty ?? 0.003, score = f => f.rmse * (1 + pen * Math.max(0, f.L - 36));
     const best = fits.reduce((a, b) => (score(b) < score(a) ? b : a));
-    const fit = opts.L ? evalWindow(c, ip, peakP, opts.L) : best;
+    // anchor 'cycleLow': 고점 전 48개월 안의 최저점을 사이클 시작으로 보고 기간을 정함(비트코인처럼 템플릿과 모양이 다른 자산용)
+    let auto = best;
+    if (stock.anchor === 'cycleLow') {
+      let im = Math.max(1, ip - Math.round(48 * WPM)); for (let i = im; i < ip; i++) if (c[i] < c[im]) im = i;
+      auto = evalWindow(c, ip, peakP, Math.max(18, Math.round((ip - im) / WPM / T_PEAK))) || best;
+    }
+    const fit = (opts.L && evalWindow(c, ip, peakP, opts.L)) || auto;
     const { span, start, P0 } = fit, R = peakP - P0;
     const last = c[n - 1], yNow = (last - P0) / R, tTime = (n - 1 - start) / span;
     // 가격 기준 위치: 정점 이후 곡선에서 현재가와 같은 높이 중 시간 기준과 가장 가까운 점
@@ -71,7 +78,7 @@
     const wkTs = i => (stock.ts0 + i * 604800) * 1000;
     const tDate = t => new Date(wkTs(start + t * span));
     return {
-      stock, fit, fits, best, n, ip, peakP, P0, R, last, yNow, tTime, tPrice,
+      stock, fit, fits, best: auto, poorFit: fit.rmse > 0.2, n, ip, peakP, P0, R, last, yNow, tTime, tPrice,
       stage: stageAt(tPrice), stageTime: stageAt(Math.min(tTime, 1)),
       uncertain: Math.abs(tPrice - tTime) > 0.04,
       bottomP: toPrice(Y_BOTTOM), toBottom: toPrice(Y_BOTTOM) / last - 1,

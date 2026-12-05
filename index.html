@@ -24,7 +24,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",sys
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 24px;margin-bottom:18px}
 h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0;color:var(--b);font-weight:700}
 header p{margin:0;color:var(--mut);font-size:14px}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
+.warn{display:inline-block;background:#3a1414;color:#ff9a9a;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700}
+.lead .warnline{color:#ff9a9a}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px 16px 6px;cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .15s}
 .card:hover{border-color:#3d4456}
 .card[aria-pressed=true]{border-color:var(--o)}
@@ -112,7 +114,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin
 .trk .ok{background:var(--b)}
 .trk .no{background:var(--o)}
 @media(max-width:860px){.detail,footer,.bthead{grid-template-columns:minmax(0,1fr)}.chart{min-height:440px}}
-@media(max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.mini{height:130px}.chart{min-height:400px}h1{font-size:30px}.tt{font-size:13px}}
+@media(max-width:520px){.mini{height:130px}.chart{min-height:400px}h1{font-size:30px}.tt{font-size:13px}}
 </style>
 </head>
 <body>
@@ -205,7 +207,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin
 <script>
 {
 const H = window.Hyman, $ = id => document.getElementById(id);
-const man = v => { const m = v / 1e4; return (m >= 100 ? Math.round(m) : m.toFixed(1).replace(/\.0$/, '')) + '만'; };
+const man = v => { if (v >= 1e8) return (v / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억'; const m = v / 1e4; return (m >= 1000 ? Math.round(m).toLocaleString('ko-KR') : m >= 100 ? Math.round(m) : m.toFixed(1).replace(/\.0$/, '')) + '만'; };
 const won = v => Math.round(v).toLocaleString('ko-KR');
 const pct = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
 const ym = d => String(d.getFullYear()).slice(2) + '.' + String(d.getMonth() + 1).padStart(2, '0');
@@ -240,8 +242,11 @@ function draw(box, a, mini) {
     const band = (s, col, op) => `<rect x="${X(s.t0)}" y="${mt - 26}" width="${Math.max(2, X(Math.min(1, s.t1)) - X(s.t0))}" height="${Hh - mt - mb + 26}" fill="${col}" opacity="${op}"/>`;
     g += band(sBot, 'var(--b)', 0.07) + band(sNow, 'var(--o)', 0.13);
     const nx = X((sNow.t0 + Math.min(1, sNow.t1)) / 2), narrow = W < 560;
-    g += narrow ? txt(Math.min(nx + 30, W - mr), mt - 10, '지금: ' + sNow.name, 'var(--o)', 'end', 14, 700) : txt(nx, mt - 10, '지금: ' + sNow.name, 'var(--o)', 'middle', 14, 700);
-    if (sBot !== sNow && !narrow) g += txt(X((sBot.t0 + sBot.t1) / 2) + 4, mt - 10, '바닥 구간', 'var(--b)', 'start', 14, 700);
+    const showBot = sBot !== sNow && !narrow, tight = showBot && X(sBot.t0) - nx < 90;
+    if (narrow) g += txt(Math.min(nx + 30, W - mr), mt - 10, '지금: ' + sNow.name, 'var(--o)', 'end', 14, 700);
+    else if (tight) g += txt(X(Math.min(sNow.t1, sBot.t0)) - 6, mt - 10, '지금: ' + sNow.name, 'var(--o)', 'end', 14, 700);
+    else g += txt(nx, mt - 10, '지금: ' + sNow.name, 'var(--o)', 'middle', 14, 700);
+    if (showBot) g += txt(X(sBot.t0) + (tight ? 6 : (X(sBot.t1) - X(sBot.t0)) / 2), mt - 10, '바닥 구간', 'var(--b)', tight ? 'start' : 'middle', 14, 700);
   }
   g += `<path d="${path([[0, P0], [1, a.toPrice(H.TREND_SLOPE)]])}" stroke="#8890a8" stroke-width="1.5" stroke-dasharray="6 6" fill="none"/>`;
   g += `<path d="${path(tpl)}" stroke="var(--g)" stroke-width="${mini ? 7 : 12}" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
@@ -281,7 +286,7 @@ function draw(box, a, mini) {
 function renderCards() {
   $('cards').innerHTML = D.stocks.map(s => {
     const a = an(s);
-    return `<button class="card" data-id="${s.id}" aria-pressed="${s.id === sel}"><div class="top"><b>${s.name}</b><span class="badge">${H.STAGES[a.stage].name}</span><span class="sub n">바닥까지 <strong>${pct(a.toBottom)}</strong></span></div><div class="mini fig"></div></button>`;
+    return `<button class="card" data-id="${s.id}" aria-pressed="${s.id === sel}"><div class="top"><b>${s.name}</b><span class="badge">${H.STAGES[a.stage].name}</span>${a.poorFit ? '<span class="warn">맞춤 낮음</span>' : ''}<span class="sub n">${a.last <= a.bottomP ? '바닥 아래' : '바닥까지'} <strong>${pct(a.toBottom)}</strong></span></div><div class="mini fig"></div></button>`;
   }).join('');
   $('cards').querySelectorAll('.card').forEach(el => { el.onclick = () => { sel = el.dataset.id; store.set('sel', sel); render(); }; });
   D.stocks.forEach((s, i) => draw($('cards').children[i].querySelector('.mini'), an(s), true));
@@ -291,9 +296,13 @@ function renderDetail() {
   const s = D.stocks.find(x => x.id === sel), a = an(s), o = st(s.id), now = H.STAGES[a.stage].name;
   const B = a.target('좌절'), dateNote = BT ? `과거 검증에서 바닥 시점은 중앙 ±${BT.summary.medAbsDateErrMo.toFixed(0)}개월 빗나갔습니다` : '시점은 참고용입니다';
   $('dName').textContent = s.name; $('dBadge').textContent = now;
-  $('dMeta').textContent = `${s.full} ${s.code} · 주봉 · 템플릿 기간 ${a.fit.L}개월`;
-  $('dLead').innerHTML = `지금은 <strong>${now}</strong> 단계입니다. 템플릿대로라면 바닥은 <em>${man(a.bottomP)}</em>이고, 지금보다 <em>${Math.abs(Math.round(a.toBottom * 100))}% ${a.toBottom < 0 ? '낮습니다' : '높습니다'}</em>.<small>바닥 시점은 ${ymk(B.date)}경${a.uncertain ? '±' : ''}이지만, ${dateNote}.</small>`;
-  $('dPrice').textContent = won(a.last);
+  $('dMeta').textContent = `${s.full} ${s.code} · 주봉 · 템플릿 기간 ${a.fit.L}개월${s.anchor === 'cycleLow' ? '(사이클 저점부터)' : ''} · ${s.asOf || D.asOf} 기준`;
+  const bPct = Math.abs(Math.round(a.toBottom * 100)), passedDate = B.date.getTime() < Date.now();
+  $('dLead').innerHTML = `지금은 <strong>${now}</strong> 단계입니다. ` +
+    (a.last <= a.bottomP ? `이미 템플릿 바닥 <em>${man(a.bottomP)}</em>보다 <em>${Math.round((1 - a.last / a.bottomP) * 100)}% 아래</em>에 있습니다.` : `템플릿대로라면 바닥은 <em>${man(a.bottomP)}</em>이고, 지금보다 <em>${bPct}% 낮습니다</em>.`) +
+    `<small>${passedDate ? `템플릿상 바닥 시점(${ymk(B.date)}경)은 이미 지났습니다. 시점은 맞지 않는 경우가 많습니다(${dateNote}).` : `바닥 시점은 ${ymk(B.date)}경${a.uncertain ? '±' : ''}이지만, ${dateNote}.`}</small>` +
+    (a.poorFit ? `<small class="warnline">이 종목은 템플릿과 모양이 잘 맞지 않습니다(맞춤 오차 ${a.fit.rmse.toFixed(2)}, 삼전·하닉은 0.06~0.11). 숫자를 더 조심해서 보세요.</small>` : '');
+  $('dPrice').textContent = won(a.last); $('dPrice').style.fontSize = won(a.last).length > 9 ? 'clamp(32px,4vw,44px)' : '';
   $('dPriceSub').textContent = `고점 ${man(a.peakP)} 대비 ${pct(a.last / a.peakP - 1)} · 최근 저점 ${man(s.recentLow)} 대비 ${pct(a.last / s.recentLow - 1)}`;
   // 단계 칩: 상승기는 한 칩으로 접고, 고점 이후 단계를 모두 보여줌
   const from = Math.min(a.stage, PEAK_I);
