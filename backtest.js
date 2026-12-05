@@ -10,7 +10,7 @@ for (const k of cases) {
   const horizon = Math.min(c.length - 1, ip + Math.round(36 * MO));
   let ib = ip; for (let i = ip; i <= horizon; i++) if (c[i] < c[ib]) ib = i;   // 고점 후 36개월 내 최저 종가
   let ia = -1; for (let i = ip; i <= ib; i++) if (c[i] <= c[ip] * (1 - DD)) { ia = i; break; }
-  const base = { name: k.name, sym: k.sym, peak: iso(k.ts0 + ip * WK), bottom: iso(k.ts0 + ib * WK), peakToBottom: c[ib] / c[ip] - 1,
+  const base = { name: k.name, sym: k.sym, replayOnly: !!k.replayOnly, peak: iso(k.ts0 + ip * WK), bottom: iso(k.ts0 + ib * WK), peakToBottom: c[ib] / c[ip] - 1,
     ts0: k.ts0 };
   if (ia < 0) { out.push({ ...base, skip: true }); continue; }
   const sub = c.slice(0, ia + 1), peakHigh = Math.max(...k.high.slice(Math.max(0, ip - 1), ip + 2));
@@ -23,14 +23,20 @@ for (const k of cases) {
     predDate: iso(predDate), actDate: iso(actDate), dateErrMo: (predDate - actDate) / (30.44 * 86400),
     yAct: (c[ib] - a.P0) / (peakHigh - a.P0), tAct: (ib - a.fit.start) / a.fit.span });
 }
-const ok = out.filter(o => !o.skip);
+const ok = out.filter(o => !o.skip && !o.replayOnly);
 const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const summary = { n: ok.length, medAbsPriceErr: med(ok.map(r => Math.abs(r.priceErr))), medAbsNaiveErr: med(ok.map(r => Math.abs(r.naiveErr))),
   medAbsDateErrMo: med(ok.map(r => Math.abs(r.dateErrMo))), medDateErrMo: med(ok.map(r => r.dateErrMo)),
   within25: ok.filter(r => Math.abs(r.priceErr) <= 0.25).length, within4mo: ok.filter(r => Math.abs(r.dateErrMo) <= 4).length,
   tooHigh: ok.filter(r => r.priceErr > 0).length, early: ok.filter(r => r.dateErrMo < 0).length,
   medYAct: med(ok.map(r => r.yAct)), medTAct: med(ok.map(r => r.tAct)), yBottom: H.Y_BOTTOM, tBottom: H.T_BOTTOM };
-fs.writeFileSync('backtest.json', JSON.stringify({ summary, cases: out }));
+fs.writeFileSync('backtest.json', JSON.stringify({ summary, cases: out.filter(o => !o.replayOnly) }));
+// 재현 화면용: 각 케이스의 주봉 종가 전체와 평가 시점(ia)·실제 바닥(ib)
+const sig = v => +v.toPrecision(5);
+fs.writeFileSync('replay.json', JSON.stringify(out.filter(o => !o.skip).map(o => {
+  const k = cases.find(x => x.name === o.name);
+  return { name: o.name, sym: o.sym, ts0: k.ts0, close: k.close.map(sig), peakHigh: o.peakHigh, ia: o.ia, ib: o.ib, krw: /KS$|KRW$/.test(o.sym) };
+})));
 const p = v => ((v * 100).toFixed(0) + '%').padStart(5);
 for (const o of out) console.log(o.skip ? `${o.name} skip` : `${o.name.padEnd(9)} 고점${o.peak} 확인${o.asOf} L${String(o.L).padStart(2)} ${o.stage.padEnd(4)} 예측${p(o.predDrop)} 실제${p(o.actDrop)} 바닥가오차${p(o.priceErr)} 단순${p(o.naiveErr)} 날짜${o.dateErrMo.toFixed(1).padStart(6)}개월 y실제${o.yAct.toFixed(2)} t실제${o.tAct.toFixed(2)}`);
 console.log(JSON.stringify(summary));

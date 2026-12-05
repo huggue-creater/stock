@@ -113,7 +113,25 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin
 .trk .b{border-radius:2px}
 .trk .ok{background:var(--b)}
 .trk .no{background:var(--o)}
-@media(max-width:860px){.detail,footer,.bthead{grid-template-columns:minmax(0,1fr)}.chart{min-height:440px}}
+.rp{margin-top:14px}
+.rp h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px}
+.rp>p{margin:0 0 12px;color:var(--mut);font-size:14px;max-width:80ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{font:14px "IBM Plex Sans KR",sans-serif;background:#141822;color:var(--ink);border:1.5px solid #333a4a;border-radius:99px;padding:5px 12px;cursor:pointer;min-height:36px}
+.chips button:hover{border-color:#566078}
+.chips button[aria-pressed=true]{background:var(--ink);color:#0a0c12;border-color:var(--ink);font-weight:700}
+.rpgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.rpchart{min-height:420px;border:1px solid var(--line);border-radius:12px}
+.rplegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-bottom:8px}
+.rplegend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rplegend i{display:inline-block;width:22px;border-top:3px solid}
+.verdict{font-size:20px;font-weight:700;line-height:1.35;margin:0 0 10px}
+.verdict .ok{color:var(--b)}
+.verdict .no{color:var(--o)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;text-align:right}
+@media(max-width:860px){.detail,footer,.bthead,.rpgrid{grid-template-columns:minmax(0,1fr)}.chart{min-height:440px}}
 @media(max-width:520px){.mini{height:130px}.chart{min-height:400px}h1{font-size:30px}.tt{font-size:13px}}
 </style>
 </head>
@@ -176,6 +194,21 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin
       </details>
     </div>
   </div>
+  <section class="box rp" id="rp" hidden>
+    <h2>과거 버블에 적용해 보기</h2>
+    <p>각 버블에서 고점 뒤 처음 -30% 떨어진 주까지의 데이터만으로 템플릿을 맞췄습니다(그때 이 앱이 있었다면 보였을 화면). 그 뒤 실제로 어떻게 움직였는지 흰 선으로 겹쳤습니다.</p>
+    <div class="chips" id="rpChips"></div>
+    <div class="rplegend">
+      <span><i style="border-color:var(--g);border-top-width:5px"></i>템플릿</span>
+      <span><i style="border-color:var(--r)"></i>예측 시점까지 가격</span>
+      <span><i style="border-color:#dfe4ee"></i>그 뒤 실제 가격</span>
+      <span><i style="border-color:var(--b);border-top-style:dotted"></i>예측 바닥</span>
+    </div>
+    <div class="rpgrid">
+      <div class="fig rpchart" id="rpChart"></div>
+      <div id="rpStats"></div>
+    </div>
+  </section>
   <section class="box bt" id="bt" hidden>
     <div class="bthead">
       <div>
@@ -341,6 +374,61 @@ $('goal').oninput = e => { const v = +e.target.value; if (v > 0) st(sel).goal = 
 $('goalBot').onclick = () => { const a = an(D.stocks.find(x => x.id === sel)); st(sel).goal = Math.round(a.bottomP / 100) * 100; save(); renderDetail(); };
 $('goalClr').onclick = () => { delete st(sel).goal; save(); renderDetail(); };
 
+let RP = null, rpSel = '비트코인 2017 (원화)';
+const fmtP = (v, krw) => krw ? man(v) : v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(v >= 100 ? 0 : 2);
+function drawReplay(box, R) {
+  const W = box.clientWidth, Hh = box.clientHeight; if (!W) return;
+  const a = H.analyze({ ts0: R.ts0, close: R.close.slice(0, R.ia + 1), peakHigh: R.peakHigh }), f = a.fit, c = R.close;
+  const end = Math.min(c.length - 1, R.ib + 26), tOf = i => (i - f.start) / f.span, tmax = Math.max(1.02, tOf(end));
+  const ml = 12, mr = 16, mt = 30, mb = 40;
+  let lo = Math.min(a.bottomP, ...c.slice(f.is, end + 1)) * 0.9, hi = R.peakHigh * 1.06;
+  const X = t => ml + t / tmax * (W - ml - mr), Y = p => mt + (1 - (p - lo) / (hi - lo)) * (Hh - mt - mb);
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  const txt = (x, y, t, col, anc = 'middle', size = 14, w = 600) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${col}" font-size="${size}" font-weight="${w}" text-anchor="${anc}">${t}</text>`;
+  const ser = (i0, i1) => { const p = []; for (let i = i0; i <= i1; i++) p.push([tOf(i), c[i]]); return p; };
+  const tpl = []; for (let k = 0; k <= 300; k++) { const t = k / 300; tpl.push([t, a.toPrice(H.tplY(t))]); }
+  const ym2 = i => ym(new Date((R.ts0 + i * 604800) * 1000));
+  let g = '';
+  const xa = X(tOf(R.ia));
+  g += `<rect x="${xa}" y="${mt - 18}" width="${W - mr - xa}" height="${Hh - mt - mb + 18}" fill="#ffffff" opacity=".035"/>`;
+  g += `<line x1="${xa}" x2="${xa}" y1="${mt - 18}" y2="${Hh - mb}" stroke="var(--o)" stroke-width="1.5" stroke-dasharray="4 4"/>` + txt(xa + 6, mt - 4, '이 시점에 예측 → 이후는 실제', 'var(--o)', 'start', 13);
+  g += `<path d="${path([[0, a.P0], [tmax, a.toPrice(H.TREND_SLOPE * tmax)]])}" stroke="#8890a8" stroke-width="1.5" stroke-dasharray="6 6" fill="none"/>`;
+  g += `<path d="${path(tpl)}" stroke="var(--g)" stroke-width="11" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`;
+  g += `<line x1="${X(H.T_BOTTOM) - 40}" x2="${W - mr}" y1="${Y(a.bottomP)}" y2="${Y(a.bottomP)}" stroke="var(--b)" stroke-width="2" stroke-dasharray="2 4"/>`;
+  g += `<path d="${path(ser(R.ia, end))}" stroke="#dfe4ee" stroke-width="2" fill="none" stroke-linejoin="round"/>`;
+  g += `<path d="${path(ser(f.is, R.ia))}" stroke="var(--r)" stroke-width="2.4" fill="none" stroke-linejoin="round"/>`;
+  const pk = [H.T_PEAK, R.peakHigh];
+  g += `<circle cx="${X(pk[0])}" cy="${Y(pk[1])}" r="7" fill="var(--r)" stroke="#000" stroke-width="2"/>` + txt(X(pk[0]) - 12, Y(pk[1]) + 5, '고점 ' + fmtP(R.peakHigh, R.krw), 'var(--r)', 'end');
+  const pb = [H.T_BOTTOM, a.bottomP], ab = [tOf(R.ib), c[R.ib]];
+  g += `<circle cx="${X(pb[0])}" cy="${Y(pb[1])}" r="8" fill="var(--b)" stroke="#000" stroke-width="2"/>`;
+  g += `<circle cx="${X(ab[0])}" cy="${Y(ab[1])}" r="8" fill="#0000" stroke="#fff" stroke-width="3"/>`;
+  const B = a.target('좌절'), aD = ym2(R.ib);
+  const near = Math.abs(X(ab[0]) - X(pb[0])) < 150;
+  g += txt(Math.max(ml + 70, X(pb[0])), Y(pb[1]) + 26, `예측 바닥 ${fmtP(a.bottomP, R.krw)} (${ym(B.date)})`, 'var(--b)', 'middle', 14);
+  g += txt(Math.min(X(ab[0]), W - mr - 4), Y(ab[1]) + (near && ab[1] <= pb[1] ? 46 : near ? -16 : 26), `실제 바닥 ${fmtP(c[R.ib], R.krw)} (${aD})`, '#fff', X(ab[0]) > W - 140 ? 'end' : 'middle', 14);
+  g += txt(ml, Hh - 12, ym2(f.is), 'var(--mut)', 'start', 13, 400) + txt(X(H.T_PEAK), Hh - 12, ym2(a.ip), 'var(--mut)', 'middle', 13, 400) + txt(W - mr, Hh - 12, ym2(end), 'var(--mut)', 'end', 13, 400);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${R.name} 템플릿 재현 차트">${g}</svg>`;
+  return { a, B };
+}
+function renderReplay() {
+  $('rpChips').innerHTML = RP.map(r => `<button data-n="${r.name}" aria-pressed="${r.name === rpSel}">${r.name}</button>`).join('');
+  $('rpChips').querySelectorAll('button').forEach(b => { b.onclick = () => { rpSel = b.dataset.n; renderReplay(); }; });
+  const R = RP.find(r => r.name === rpSel) || RP[0], res = drawReplay($('rpChart'), R); if (!res) return;
+  const { a, B } = res, c = R.close, actD = new Date((R.ts0 + R.ib * 604800) * 1000), asD = new Date((R.ts0 + R.ia * 604800) * 1000);
+  const pe = a.bottomP / c[R.ib] - 1, de = (B.date - actD) / (30.44 * 864e5);
+  const pOk = Math.abs(pe) <= 0.25, dOk = Math.abs(de) <= 4;
+  $('rpStats').innerHTML = `<p class="verdict">바닥 가격은 <span class="${pOk ? 'ok' : 'no'}">${pOk ? '근접' : '빗나감'}(${pct(pe)})</span>, 바닥 시점은 <span class="${dOk ? 'ok' : 'no'}">${dOk ? '근접' : '빗나감'}(${(de > 0 ? '+' : '') + de.toFixed(1)}개월)</span></p>
+  <dl class="kv">
+    <dt>예측한 시점</dt><dd class="n">${ymk(asD)} (고점 대비 -30%)</dd>
+    <dt>그때 판정 단계</dt><dd>${H.STAGES[a.stage].name}</dd>
+    <dt>그때 가격</dt><dd class="n">${fmtP(c[R.ia], R.krw)}</dd>
+    <dt>예측 바닥</dt><dd class="n" style="color:var(--b)">${fmtP(a.bottomP, R.krw)} · ${ymk(B.date)}경</dd>
+    <dt>실제 바닥</dt><dd class="n">${fmtP(c[R.ib], R.krw)} · ${ymk(actD)}</dd>
+    <dt>추가 하락 예측/실제</dt><dd class="n">${pct(a.bottomP / c[R.ia] - 1)} / ${pct(c[R.ib] / c[R.ia] - 1)}</dd>
+    <dt>템플릿 기간·맞춤 오차</dt><dd class="n">${a.fit.L}개월 · ${a.fit.rmse.toFixed(2)}</dd>
+  </dl>
+  <p class="info">실제 바닥은 고점 후 36개월 안의 최저 주봉 종가입니다.${/KRW$/.test(R.sym) ? ' 원화 가격은 해외 시세를 환산한 값이라 당시 국내 거래소 가격(김치 프리미엄 포함)보다 낮습니다.' : ''}</p>`;
+}
 function renderBT() {
   const S = BT.summary, ok = BT.cases.filter(c => !c.skip), mo = v => (v > 0 ? '+' : '') + v.toFixed(1) + '개월';
   $('btTitle').textContent = `과거 버블 ${S.n}건: 바닥 가격은 중앙 오차 ${Math.round(S.medAbsPriceErr * 100)}%, 바닥 시점은 ${Math.abs(S.medDateErrMo).toFixed(1)}개월 이르게 빗나감`;
@@ -357,9 +445,10 @@ function renderBT() {
   $('btNote').textContent = `삼전·하닉의 지난 두 사이클(2018, 2021)에서는 바닥 가격 오차가 ${pct(p1)}~${pct(p2)}로 가까웠지만 날짜는 ${mo(d1)}~${mo(d2)}로 흔들렸습니다. 나스닥·시스코·ARKK·닛케이처럼 거품이 큰 버블은 바닥이 템플릿보다 훨씬 깊고(사이클 시작가 아래) 훨씬 늦게 왔습니다. 데이터: Yahoo Finance 주봉 종가.`;
   $('bt').hidden = false;
 }
-Promise.all([fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()), fetch('backtest.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null)]).then(([d, bt]) => {
+Promise.all([fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()), fetch('backtest.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null), fetch('replay.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null)]).then(([d, bt, rp]) => {
   D = d; BT = bt; sel = store.get('sel') || 'ss'; $('asof').textContent = d.asOf;
   render(); if (BT) renderBT();
+  if (rp) { RP = rp; $('rp').hidden = false; renderReplay(); let rpw = 0; new ResizeObserver(() => { const w = $('rpChart').clientWidth; if (w !== rpw) { rpw = w; renderReplay(); } }).observe($('rpChart')); }
   let rw = 0; const ro = new ResizeObserver(() => { const w = $('chart').clientWidth; if (w !== rw) { rw = w; render(); } }); ro.observe($('chart'));
 }).catch(() => { $('cards').textContent = '데이터를 불러오지 못했습니다.'; });
 }

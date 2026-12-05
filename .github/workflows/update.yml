@@ -52,7 +52,7 @@ jobs:
       - name: 사이트 파일 모으기
         run: |
           mkdir -p _site
-          cp index.html hyman-core.js data.json backtest.json _site/
+          cp index.html hyman-core.js data.json backtest.json replay.json _site/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
